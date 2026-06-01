@@ -1,4 +1,4 @@
-from flask_jwt_extended import jwt_required
+from flask_jwt_extended import jwt_required, get_jwt
 from flask import Blueprint, request, jsonify
 
 from database.db import db
@@ -21,6 +21,14 @@ def test():
 @product_bp.route("/add-product", methods=["POST"])
 @jwt_required()
 def add_product():
+    claims = get_jwt()
+
+    if claims["role"] != 'admin':
+        return jsonify(
+            {
+                "error":"Access denied, Admins Only"
+            }
+        ),403
 
     try:
 
@@ -40,10 +48,10 @@ def add_product():
                     "message":"Product name is required"
                 }
             ),400
-        if data.get("price",0)<0:
+        if data.get("price",0)<=0:
             return jsonify(
                 {
-                    "message":"product cannot be negative"
+                    "message":"price must be greater than zerp"
                 }
             ),400
         if data.get("stock_quantity",0)<0:
@@ -246,3 +254,50 @@ def delete_product(id):
                 "error":str(e)
             }
         )
+
+#LOW STOCK PRODUCTS API
+
+@product_bp.route("/low-stock-products", methods =["GET"])
+@jwt_required()
+
+def low_stock_products():
+    try:
+        claims = get_jwt()
+
+        #ONLY Admin Access
+
+        if claims["role"] != "admin":
+            return jsonify(
+                {
+                    "error" : "Access denied, Admins only"
+                }
+            ),403
+        #FETCH LOW STOCK PRODUCTS
+
+        products = Product.query.filter(
+            Product.stock_quantity < 30
+        ).all()
+
+        result = []
+
+        for product in products:
+
+            result.append(
+                {
+                    "id":product.id,
+                    "product name" : product.product_name,
+                    "category" : product.category,
+                    "stock quantity" : product.stock_quantity,
+                    "price" : product.price
+                }
+            )
+
+        return jsonify(result), 200
+
+    except Exception as e:
+        return jsonify(
+            {
+                "error":str(e)
+            }
+        ),500
+        

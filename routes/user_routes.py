@@ -75,7 +75,9 @@ def register_user():
 
             email = data.get("email"),
 
-            password = hashed_password.decode("utf-8")
+            password = hashed_password.decode("utf-8"),
+
+            role = data.get("role","employee")
         )
 
         db.session.add(new_user)
@@ -157,7 +159,10 @@ def user_login():
         #GENERATE JWT ACCESS TOKEN 
 
         access_token = create_access_token(
-            identity = str(user.id)
+            identity = str(user.id),
+            additional_claims = {
+                "role" : user.role
+            }
         )
 
         return jsonify(
